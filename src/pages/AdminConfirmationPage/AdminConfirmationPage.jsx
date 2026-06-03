@@ -87,13 +87,13 @@ const AdminConfirmationPage = () => {
     console.log("📋 handleProcessReservation - Headers:", headers);
     
     try {
-      if (action === 'confirmar') {
-        // CONFIRMAR: Usamos PUT para actualizar el estado en la base de datos
+     if (action === 'confirmar') {
+        // CONFIRMAR: Usamos PUT para actualizar el estado a CONFIRMADA
         await fetch(`${API_URL}/${reservationId}/confirmar`, { method: 'PUT', headers });
       
       } else if (action === 'rechazar' || action === 'cancelar') {
-        // RECHAZAR O CANCELAR: Usamos DELETE para borrar la reserva de la base de datos
-        await fetch(`${API_URL}/${reservationId}`, { method: 'DELETE', headers });
+        // RECHAZAR: Cambiamos el DELETE por un PUT para hacer el borrado lógico
+        await fetch(`${API_URL}/${reservationId}/rechazar`, { method: 'PUT', headers });
       }
 
       // SI TODO SALIÓ BIEN: Volvemos a pedir los datos para ver los cambios reflejados en pantalla
