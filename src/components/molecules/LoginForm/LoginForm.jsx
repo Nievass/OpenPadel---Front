@@ -14,45 +14,49 @@ const LoginForm = () => {
   const [contraseña, setContraseña] = useState("");
 
   const handleLogin = async () => {
- try {
-const API_BASE = import.meta.env.VITE_API_URL || "";
+    try {
+      const API_BASE = import.meta.env.VITE_API_URL || "";
 
-const res = await fetch(`${API_BASE}/auth/login`, {
-method: "POST",
-headers: { "Content-Type": "application/json" },
-body: JSON.stringify({
-email: correo,
-password: contraseña
-}),
-});
+      const res = await fetch(`${API_BASE}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: correo,
+          password: contraseña
+        }),
+      });
 
-const data = await res.json();
+      const data = await res.json();
 
-if (!res.ok) {
-alert(data.error || data.message || "Credenciales incorrectas");
-return;
-}
+      if (!res.ok) {
+        alert(data.error || data.message || "Credenciales incorrectas");
+        return;
+      }
 
-// Guardar al usuario
-localStorage.setItem("token", data.token);
-localStorage.setItem("user", JSON.stringify(data.user));
-localStorage.setItem("categoria", data.user.rol || "jugador");
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("user", JSON.stringify(data.user));
+      localStorage.setItem("categoria", data.user.rol || "jugador");
 
-if (data.user.rol === "admin") {
-  navigate("/admin/confirmations");
-} else {
-  navigate("/home");
-}
+      if (data.user.rol === "admin") {
+        navigate("/admin/confirmations");
+      } else {
+        navigate("/home");
+      }
 
-} catch (err) {
-console.error("Error en login:", err);
-alert("Error con el servidor");
-}
+    } catch (err) {
+      console.error("Error en login:", err);
+      alert("Error con el servidor");
+    }
   };
 
   return (
-    <div className="login-form">
-
+    <form
+      className="login-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        handleLogin();
+      }}
+    >
       <Input
         type="email"
         placeholder="Correo"
@@ -69,7 +73,7 @@ alert("Error con el servidor");
       <ButtonModule
         text="Ingresar"
         color="primary"
-        onClick={handleLogin}
+        type="submit"
       />
 
       <ButtonModule
@@ -77,8 +81,7 @@ alert("Error con el servidor");
         color="secondary"
         onClick={() => navigate('/register')}
       />
-
-    </div>
+    </form>
   );
 };
 

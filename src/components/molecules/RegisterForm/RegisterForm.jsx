@@ -115,12 +115,6 @@ const RegisterForm = () => {
       return;
     }
 
-  // Verifica si se subió una foto
-  if (!foto) {
-    alert("Debes subir una foto.");
-    return;
-  }
-
   // Formato de envío de datos al servidor
   const data = new FormData();
   data.append("nombre", form.nombre);
@@ -131,7 +125,9 @@ const RegisterForm = () => {
   data.append("telefono", form.telefono);
   data.append("genero", form.genero);
   data.append("categoria", form.categoria);
-  data.append("foto", foto);  // Agrega la foto si está presente
+  if (foto) {
+  data.append("foto", foto);
+  }
 
  try {
 const API_BASE = import.meta.env.VITE_API_URL || "";
@@ -282,6 +278,13 @@ const categoriasMasculino = [
         color="primary"
         type="submit"
       />
+
+      <ButtonModule
+        text="Volver al Login"
+       color="secondary"
+       onClick={() => navigate("/")}
+      />
+
       </div>
     </form>
   );

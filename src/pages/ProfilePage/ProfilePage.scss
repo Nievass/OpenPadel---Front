@@ -112,9 +112,9 @@
   }
 }
 
-.edit-wrapper {
+.password-edit-wrapper {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 12px;
 }
 
@@ -126,10 +126,6 @@
 .password-input-container .input-edit {
   width: 85%;    /* 👈 Ocupa todo el espacio disponible */
   padding-right: 45px;
-}
-
-.dni-input{
-  width: 90%;
 }
 
 .toggle-password {
@@ -175,4 +171,45 @@ html, body {
 
 .profile-container {
   min-height: 100vh;
+}
+
+.profile-row {
+  display: flex;
+  gap: 20px;
+  width: 80%;
+  margin: 0 auto;
+}
+
+.profile-row .profile-field {
+  flex: 1;
+}
+
+.profile-field .input-display {
+  width: 100%;
+}
+
+.profile-field .input-disabled {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.password-edit-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.password-edit-wrapper .input-edit {
+  width: 100%;
+  box-sizing: border-box;
+
+  padding: 12px 15px;
+  border: 1px solid #dcdcdc;
+  border-radius: 10px;
+  font-size: 16px;
+  background: #fff;
+}
+
+.password-edit-wrapper .btn-save {
+  align-self: flex-end;
 }
