@@ -3,6 +3,7 @@
   margin: 40px auto;
   padding: 10px;
   text-align: center;
+  min-height: 100vh;
 }
 
 .profile-header-inline {
@@ -14,15 +15,94 @@
   margin-top: 20px;
 }
 
-.profile-photo {
+.photo-block-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+// 1. Convertimos al wrapper en el círculo fijo y estable
+// El contenedor circular
+.photo-wrapper {
+  display: block;
   width: 100px;
   height: 100px;
   border-radius: 50%;
-  object-fit: cover;
   border: 4px solid #00bf63;
+  position: relative;
+  overflow: hidden; 
   cursor: pointer;
+  box-sizing: border-box;
+  transition: transform 0.2s ease-in-out;
+
+  &:hover {
+    transform: scale(1.04);
+  }
 }
 
+// NUEVO: Estilo para centrar el texto cuando no hay foto
+.no-photo-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e2e8f0; // Gris claro de fondo
+  
+  span {
+    font-size: 13px;
+    font-weight: 700;
+    color: #4a5568; // Gris oscuro para el texto
+    text-transform: uppercase; // Hace que quede en mayúsculas "SIN FOTO"
+    letter-spacing: 0.5px;
+  }
+}
+
+// El contenedor circular
+// El contenedor circular
+// El contenedor circular
+.photo-wrapper {
+  display: block;
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  border: 4px solid #00bf63;
+  position: relative;
+  overflow: hidden; 
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: transform 0.2s ease-in-out;
+
+  &:hover {
+    transform: scale(1.04);
+  }
+}
+
+// NUEVO: Estilo para centrar el texto cuando no hay foto
+.no-photo-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e2e8f0; // Gris claro de fondo
+  
+  span {
+    font-size: 13px;
+    font-weight: 700;
+    color: #4a5568; // Gris oscuro para el texto
+    text-transform: uppercase; // Hace que quede en mayúsculas "SIN FOTO"
+    letter-spacing: 0.5px;
+  }
+}
+
+.profile-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
 .profile-name {
   display: flex;
   align-items: center;
@@ -30,6 +110,36 @@
   font-size: 32px;
   font-weight: 700;
   color: #034b59;
+}
+
+.edit-name-inline-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  .input-edit-name {
+    width: 130px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid #aaa;
+    font-size: 16px;
+
+    &:focus {
+      outline: none;
+      border-color: #00bf63;
+    }
+  }
+
+  .btn-save-name {
+    background: #00bf63;
+    color: white;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+    font-weight: 600;
+  }
 }
 
 .section-title {
@@ -42,56 +152,81 @@
 }
 
 .edit-icon-name {
-      cursor: pointer;
-      font-size: 35px;
-      margin-left: 5px;
-    }
+  cursor: pointer;
+  font-size: 24px;
+  margin-left: 5px;
+  transition: transform 0.1s;
 
- .btn-save {
-      background: #00bf63;
-      color: white;
-      border: none;
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-size: 14px;
-      cursor: pointer;
-      font-weight: 600;
+  &:hover {
+    transform: scale(1.1);
+  }
 }
 
-     .input-display {
-     display: flex;
-     align-items: center;
-     gap: 10px;
+.btn-save {
+  background: #00bf63;
+  color: white;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background 0.2s;
 
-    .input-disabled {
-      width: 100%;
-      padding: 12px 15px;
-      border: 1px solid #dcdcdc;
-      border-radius: 10px;
-      font-size: 16px;
-      background: #f7f7f7;
-      color: #333;
-    }
+  &:hover {
+    background: #009e52;
+  }
+}
 
-    .edit-icon {
-      cursor: pointer;
-      font-size: 26px;
-      margin-left: 5px;
-    }
+.input-display {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+
+  .input-disabled {
+    flex: 1;
+    padding: 12px 15px;
+    border: 1px solid #dcdcdc;
+    border-radius: 10px;
+    font-size: 16px;
+    background: #f7f7f7;
+    color: #333;
+    box-sizing: border-box;
   }
 
-   .edit-wrapper {
-    display: flex;
-    gap: 10px;
-
-    .input-edit {
-      flex: 1;
-      padding: 12px 15px;
-      border-radius: 10px;
-      border: 1px solid #aaa;
-      font-size: 19px;
-    }
+  .edit-icon {
+    cursor: pointer;
+    font-size: 26px;
+    width: 31px; // Ancho fijo para mantener simetría
+    text-align: center;
+    flex-shrink: 0;
   }
+
+  .edit-icon-placeholder {
+    width: 31px; // Ocupa el mismo espacio exacto que el lápiz para equilibrar
+    display: inline-block;
+    flex-shrink: 0;
+  }
+}
+
+.edit-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+
+  .input-edit {
+    flex: 1;
+    padding: 12px 15px;
+    border-radius: 10px;
+    border: 1px solid #00bf63;
+    font-size: 16px;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(0, 191, 99, 0.1);
+    outline: none;
+  }
+}
 
 /* ========================= */
 /*       CAMPOS DATOS        */
@@ -116,100 +251,49 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
+  width: 100%;
 
-.password-input-container {
-  position: relative;
-  flex: 1;        /* 👈 Esto hace que no se achique */
-}
+  .input-edit {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 15px;
+    border: 1px solid #dcdcdc;
+    border-radius: 10px;
+    font-size: 16px;
+    background: #fff;
 
-.password-input-container .input-edit {
-  width: 85%;    /* 👈 Ocupa todo el espacio disponible */
-  padding-right: 45px;
-}
+    &:focus {
+      outline: none;
+      border-color: #00bf63;
+    }
+  }
 
-.toggle-password {
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 22px;
-  cursor: pointer;
-  opacity: 0.5;
-}
-
-.toggle-password:hover {
-  opacity: 0.5;
+  .btn-save {
+    align-self: flex-end;
+  }
 }
 
 .select-custom {
-  width: 90%;
+  flex: 1;
   padding: 12px 15px;
-  border: 1px solid #dcdcdc;
+  border: 1px solid #00bf63;
   border-radius: 10px;
-  background: #f7f7f7;
+  background: #fff;
   color: #333;
   font-size: 16px;
-  appearance: none; /* quita el estilo nativo */
+  appearance: none; 
   cursor: pointer;
   background-image: url("data:image/svg+xml;utf8,<svg fill='%23034b59' height='20' viewBox='0 0 24 24' width='20' xmlns='http://www.w3.org/2000/svg'><path d='M7 10l5 5 5-5z'/></svg>");
   background-repeat: no-repeat;
   background-position: right 15px center;
   background-size: 18px;
-}
 
-.select-custom:focus {
-  outline: none;
-  border-color: #00bf63;
-  background-color: #fff;
+  &:focus {
+    outline: none;
+  }
 }
 
 html, body {
   height: 100%;
   overflow-y: auto;
-}
-
-.profile-container {
-  min-height: 100vh;
-}
-
-.profile-row {
-  display: flex;
-  gap: 20px;
-  width: 80%;
-  margin: 0 auto;
-}
-
-.profile-row .profile-field {
-  flex: 1;
-}
-
-.profile-field .input-display {
-  width: 100%;
-}
-
-.profile-field .input-disabled {
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.password-edit-wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.password-edit-wrapper .input-edit {
-  width: 100%;
-  box-sizing: border-box;
-
-  padding: 12px 15px;
-  border: 1px solid #dcdcdc;
-  border-radius: 10px;
-  font-size: 16px;
-  background: #fff;
-}
-
-.password-edit-wrapper .btn-save {
-  align-self: flex-end;
 }

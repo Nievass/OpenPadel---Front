@@ -40,45 +40,53 @@ const ProfilePage = () => {
   const phoneRef = useRef();
   const categoryRef = useRef();
 
-    const categoriasMasculino = [
-  "7ma caballero", "6ta caballero", "5ta caballero",
-  "4ta caballero", "3ra caballero", "2da caballero", "1ra caballero"
-];
+  const categoriasMasculino = [
+    "7ma caballero", "6ta caballero", "5ta caballero",
+    "4ta caballero", "3ra caballero", "2da caballero", "1ra caballero"
+  ];
 
-const categoriasFemenino = [
-  "7ma dama", "6ta dama", "5ta dama",
-  "4ta dama", "3ra dama", "2da dama", "1ra dama"
-];
+  const categoriasFemenino = [
+    "7ma dama", "6ta dama", "5ta dama",
+    "4ta dama", "3ra dama", "2da dama", "1ra dama"
+  ];
 
   // 👉 Obtener perfil real
   useEffect(() => {
     const load = async () => {
-      const token = localStorage.getItem("token");
-      if (!token) return;
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) return;
 
-      const res = await fetch(`${API_URL}/users/profile`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+        const res = await fetch(`${API_URL}/users/profile`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
 
-      const data = await res.json();
+        const data = await res.json();
 
-      setNombre(data.nombre);
-      setApellido(data.apellido);
-      setEmail(data.email);
-      setTelefono(data.telefono);
-      setDni(data.dni);
-      setCategoria(data.categoria);
+        setNombre(data.nombre || "");
+        setApellido(data.apellido || "");
+        setEmail(data.email || "");
+        setTelefono(data.telefono || "");
+        setDni(data.dni || "");
+        setCategoria(data.categoria || "");
 
-      const gen = data.categoria.toLowerCase().includes("dama") ? "femenino" : "masculino";
-      setGenero(gen);
+        // 🛡️ Evitamos que se congele si el usuario no tiene categoría (ej: administradores o pruebas manuales)
+        const categoriaString = data.categoria || "";
+        const gen = categoriaString.toLowerCase().includes("dama") ? "femenino" : "masculino";
+        setGenero(gen);
 
-      if (data.foto_url) {
-        setPhotoUrl(`${API_URL.replace("/api", "")}/uploads/${data.foto_url}`);
+        // 🛡️ Validación estricta para el string de la foto
+        if (data.foto_url && data.foto_url !== "null" && data.foto_url.trim() !== "") {
+          setPhotoUrl(`${API_URL.replace("/api", "")}/uploads/${data.foto_url}`);
+        } else {
+          setPhotoUrl(null);
+        }
+      } catch (error) {
+        console.error("Error al cargar el perfil:", error);
       }
     };
 
     load();
-   
   }, []);
 
   // 👉 Guardar cambios en backend
@@ -89,7 +97,6 @@ const categoriasFemenino = [
     let bodyToSend;
 
     if (changes.foto) {
-      // si viene foto → FormData
       bodyToSend = new FormData();
       Object.keys(changes).forEach((key) =>
         bodyToSend.append(key, changes[key])
@@ -111,7 +118,7 @@ const categoriasFemenino = [
   };
 
   // 👉 Cambiar imagen localmente (solo vista)
- const handleImageChange = (e) => {
+  const handleImageChange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
@@ -124,19 +131,23 @@ const categoriasFemenino = [
   // 👉 Cancelar edición con click afuera
   useEffect(() => {
     const handleClickOutside = (e) => {
+      if (editingName && nameRef.current && !nameRef.current.contains(e.target)) {
+        setTempNombre(nombre);
+        setTempApellido(apellido);
+        setEditingName(false);
+      }
 
       if (editingEmail && emailRef.current && !emailRef.current.contains(e.target)) {
         setTempEmail(email);
         setEditingEmail(false);
       }
 
-     if (editingPassword && passwordRef.current && !passwordRef.current.contains(e.target)) {
-  setCurrentPassword("");
-  setNewPassword("");
-  setRepeatPassword("");
-
-  setEditingPassword(false);
-}
+      if (editingPassword && passwordRef.current && !passwordRef.current.contains(e.target)) {
+        setCurrentPassword("");
+        setNewPassword("");
+        setRepeatPassword("");
+        setEditingPassword(false);
+      }
 
       if (editingPhone && phoneRef.current && !phoneRef.current.contains(e.target)) {
         setTempTelefono(telefono);
@@ -157,142 +168,207 @@ const categoriasFemenino = [
     <>
       <HeaderPerfil />
 
-      <div className="profile-container"> {/* FOTO + NOMBRE */}
-         <div className="profile-header-inline"> <label className="photo-wrapper">
-           <img src={photoUrl || "/images/default-user.png"} alt="user" className="profile-photo"/>
-            <input type="file" accept="image/*" onChange={handleImageChange} /> 
-            </label> <div className="profile-name">
-                    <span>{nombre} {apellido}</span>
-                          </div>
-                            </div>
+      <div className="profile-container">
+        {/* FOTO + NOMBRE */}
+        <div className="profile-header-inline">
+          <div className="photo-block-wrapper">
+            <label className="photo-wrapper">
+              {photoUrl ? (
+                <img 
+                  src={photoUrl} 
+                  alt="Perfil" 
+                  className="profile-photo"
+                  // 🛡️ Si la foto no existe físicamente en los archivos de tu PC,
+                  // salta acá y muestra "Sin foto" elegantemente en lugar de romperse.
+                  onError={() => setPhotoUrl(null)} 
+                />
+              ) : (
+                <div className="no-photo-placeholder">
+                  <span>Sin foto</span>
+                </div>
+              )}
+              <input type="file" accept="image/*" onChange={handleImageChange} /> 
+            </label>
+            
+            {/* El botón de eliminar solo se renderiza si la foto existe de verdad en tu pantalla */}
+            {photoUrl && (
+              <button 
+                type="button" 
+                className="btn-delete-photo"
+                onClick={() => {
+                  if(window.confirm("¿Estás seguro de que querés eliminar tu foto de perfil?")) {
+                    setPhotoFile(null);
+                    setPhotoUrl(null);
+                    updateProfile({ removeFoto: true });
+                  }
+                }}
+              >
+                Eliminar foto
+              </button>
+            )}
+          </div>
+
+          <div className="profile-name" ref={nameRef}>
+            {editingName ? (
+              <div className="edit-name-inline-wrapper">
+                <input 
+                  className="input-edit-name" 
+                  value={tempNombre} 
+                  onChange={(e) => setTempNombre(e.target.value)}
+                  placeholder="Nombre" 
+                  autoFocus 
+                /> 
+                <input 
+                  className="input-edit-name" 
+                  value={tempApellido} 
+                  onChange={(e) => setTempApellido(e.target.value)} 
+                  placeholder="Apellido" 
+                />
+                <button 
+                  className="btn-save-name" 
+                  onClick={() => { 
+                    setNombre(tempNombre); 
+                    setApellido(tempApellido); 
+                    updateProfile({ nombre: tempNombre, apellido: tempApellido }); 
+                    setEditingName(false); 
+                  }}
+                > 
+                  Guardar 
+                </button>
+              </div>
+            ) : (
+              <>
+                <span>{nombre} {apellido}</span>
+                <span 
+                  className="edit-icon-name"
+                  onClick={() => { 
+                    setTempNombre(nombre);
+                    setTempApellido(apellido);
+                    setEditingName(true); 
+                  }} 
+                > 
+                  ✏️ 
+                </span>
+              </>
+            )}
+          </div> 
+        </div>
 
         <h2 className="section-title">DATOS</h2>
 
         {/* EMAIL */}
-        <div className="profile-row" >
         <div className="profile-field">
-        <label>Correo</label>
-
-        <div className="input-display">
-        <input
-          className="input-disabled"
-          value={email}
-          disabled
-        />
+          <label>Correo</label>
+          <div className="input-display">
+            <input
+              className="input-disabled"
+              value={email}
+              disabled
+            />
+            <span className="edit-icon-placeholder"></span>
           </div>
-        </div>
         </div>
 
         {/* PASSWORD */}
-<div className="profile-field" ref={passwordRef}>
-  <label>Contraseña</label>
+        <div className="profile-field" ref={passwordRef}>
+          <label>Contraseña</label>
 
-  {editingPassword ? (
-    <div className="password-edit-wrapper">
+          {editingPassword ? (
+            <div className="password-edit-wrapper">
+              <input
+                className="input-edit"
+                type="password"
+                placeholder="Contraseña actual"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+              />
 
-      <input
-        className="input-edit"
-        type="password"
-        placeholder="Contraseña actual"
-        value={currentPassword}
-        onChange={(e) => setCurrentPassword(e.target.value)}
-      />
+              <input
+                className="input-edit"
+                type="password"
+                placeholder="Nueva contraseña"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
 
-      <input
-        className="input-edit"
-        type="password"
-        placeholder="Nueva contraseña"
-        value={newPassword}
-        onChange={(e) => setNewPassword(e.target.value)}
-      />
+              <input
+                className="input-edit"
+                type="password"
+                placeholder="Repetir nueva contraseña"
+                value={repeatPassword}
+                onChange={(e) => setRepeatPassword(e.target.value)}
+              />
 
-      <input
-        className="input-edit"
-        type="password"
-        placeholder="Repetir nueva contraseña"
-        value={repeatPassword}
-        onChange={(e) => setRepeatPassword(e.target.value)}
-      />
+              <button
+                className="btn-save"
+                onClick={async () => {
+                  if (!currentPassword) {
+                    alert("Ingrese su contraseña actual");
+                    return;
+                  }
+                  if (!newPassword) {
+                    alert("Ingrese una nueva contraseña");
+                    return;
+                  }
+                  if (newPassword !== repeatPassword) {
+                    alert("Las nuevas contraseñas no coinciden");
+                    return;
+                  }
+                  if (currentPassword === newPassword) {
+                    alert("La nueva contraseña no puede ser igual a la actual");
+                    return;
+                  }
 
-      <button
-        className="btn-save"
-        onClick={async () => {
+                  const token = localStorage.getItem("token");
+                  const res = await fetch(
+                    `${API_URL}/users/change-password`,
+                    {
+                      method: "PUT",
+                      headers: {
+                        Authorization: `Bearer ${token}`,
+                        "Content-Type": "application/json",
+                      },
+                      body: JSON.stringify({
+                        currentPassword,
+                        newPassword,
+                      }),
+                    }
+                  );
 
-          if (!currentPassword) {
-            alert("Ingrese su contraseña actual");
-            return;
-          }
+                  const data = await res.json();
 
-          if (!newPassword) {
-            alert("Ingrese una nueva contraseña");
-            return;
-          }
+                  if (!res.ok) {
+                    alert(data.message);
+                    return;
+                  }
 
-          if (newPassword !== repeatPassword) {
-            alert("Las nuevas contraseñas no coinciden");
-            return;
-          }
-
-          if (currentPassword === newPassword) {
-            alert("La nueva contraseña no puede ser igual a la actual");
-            return;
-          }
-
-          const token = localStorage.getItem("token");
-
-          const res = await fetch(
-            `${API_URL}/users/change-password`,
-            {
-              method: "PUT",
-              headers: {
-                Authorization: `Bearer ${token}`,
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                currentPassword,
-                newPassword,
-              }),
-            }
-          );
-
-          const data = await res.json();
-
-          if (!res.ok) {
-            alert(data.message);
-            return;
-          }
-
-          alert("Contraseña actualizada");
-
-          setCurrentPassword("");
-          setNewPassword("");
-          setRepeatPassword("");
-
-          setEditingPassword(false);
-        }}
-      >
-        Guardar
-      </button>
-
-    </div>
-  ) : (
-    <div className="input-display">
-      <input
-        className="input-disabled"
-        type="password"
-        value="********"
-        disabled
-      />
-
-      <span
-        className="edit-icon"
-        onClick={() => setEditingPassword(true)}
-      >
-        ✏️
-      </span>
-    </div>
-  )}
-</div>
+                  alert("Contraseña actualizada");
+                  setCurrentPassword("");
+                  setNewPassword("");
+                  setRepeatPassword("");
+                  setEditingPassword(false);
+                }}
+              >
+                Guardar
+              </button>
+            </div>
+          ) : (
+            <div className="input-display">
+              <input
+                className="input-disabled"
+                type="password"
+                value="********"
+                disabled
+              />
+              <span
+                className="edit-icon"
+                onClick={() => setEditingPassword(true)}
+              >
+                ✏️
+              </span>
+            </div>
+          )}
+        </div>
 
         {/* TELÉFONO */}
         <div className="profile-field" ref={phoneRef}>
@@ -309,32 +385,22 @@ const categoriasFemenino = [
               <button
                 className="btn-save"
                 onClick={() => {
+                  const telefonoLimpio = tempTelefono.trim();
 
-  const telefonoLimpio = tempTelefono.trim();
+                  if (!/^\d+$/.test(telefonoLimpio)) {
+                    alert("El teléfono solo puede contener números");
+                    return;
+                  }
 
-  if (!/^\d+$/.test(telefonoLimpio)) {
-    alert("El teléfono solo puede contener números");
-    return;
-  }
+                  if (telefonoLimpio.length < 10 || telefonoLimpio.length > 11) {
+                    alert("El teléfono debe tener entre 10 y 11 dígitos");
+                    return;
+                  }
 
-  if (
-    telefonoLimpio.length < 10 ||
-    telefonoLimpio.length > 11
-  ) {
-    alert(
-      "El teléfono debe tener entre 10 y 11 dígitos"
-    );
-    return;
-  }
-
-  setTelefono(telefonoLimpio);
-
-  updateProfile({
-    telefono: telefonoLimpio,
-  });
-
-  setEditingPhone(false);
-}}
+                  setTelefono(telefonoLimpio);
+                  updateProfile({ telefono: telefonoLimpio });
+                  setEditingPhone(false);
+                }}
               >
                 Guardar
               </button>
@@ -343,48 +409,46 @@ const categoriasFemenino = [
             <div className="input-display">
               <input className="input-disabled" value={telefono} disabled />
               <span
-  className="edit-icon"
-  onClick={() => {
-    setTempTelefono(telefono);
-    setEditingPhone(true);
-  }}
->
-  ✏️
-</span>
+                className="edit-icon"
+                onClick={() => {
+                  setTempTelefono(telefono);
+                  setEditingPhone(true);
+                }}
+              >
+                ✏️
+              </span>
             </div>
           )}
         </div>
 
         {/* DNI (NO EDITABLE) */}
         <div className="profile-field">
-          <div className="dni-input">
           <label>DNI</label>
           <div className="input-display">
             <input className="input-disabled" value={dni} disabled />
-            </div>
+            <span className="edit-icon-placeholder"></span>
           </div>
         </div>
 
         {/* CATEGORY */}
-
         <div className="profile-field" ref={categoryRef}>
           <label>Categoría</label>
 
           {editingCategory ? (
             <div className="edit-wrapper">
               <select
-  className="select-custom"
-  value={tempCategoria}
-  onChange={(e) => setTempCategoria(e.target.value)}
-  autoFocus
->
-  {(genero === "masculino"
-    ? categoriasMasculino
-    : categoriasFemenino
-  ).map((cat) => (
-    <option key={cat} value={cat}>{cat}</option>
-  ))}
-</select>
+                className="select-custom"
+                value={tempCategoria}
+                onChange={(e) => setTempCategoria(e.target.value)}
+                autoFocus
+              >
+                {(genero === "masculino"
+                  ? categoriasMasculino
+                  : categoriasFemenino
+                ).map((cat) => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </select>
               <button
                 className="btn-save"
                 onClick={() => {
@@ -396,14 +460,12 @@ const categoriasFemenino = [
                 Guardar
               </button>
             </div>
-
           ) : (
             <div className="input-display">
               <input className="input-disabled" value={categoria} disabled />
               <span className="edit-icon" onClick={() => setEditingCategory(true)}>✏️</span>
             </div>
           )}
-
         </div>
       </div>
     </>
@@ -411,4 +473,3 @@ const categoriasFemenino = [
 };
 
 export default ProfilePage;
-
