@@ -28,7 +28,8 @@
     border-radius: 12px;
     object-fit: cover;
     margin-bottom: $grid-unit * 2;
-    border: 4px solid #10b981;
+    // ⬇️ MODIFICACIÓN AQUÍ: Cambiamos #10b981 por el verde manzana #bef264 ⬇️
+    border: 4px solid #bef264; 
   }
   
   .clubName {
