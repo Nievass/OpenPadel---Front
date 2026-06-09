@@ -16,6 +16,7 @@ const ProfilePage = () => {
   const [dni, setDni] = useState("");
   const [genero, setGenero] = useState("");
   const [categoria, setCategoria] = useState("");
+  const [rol, setRol] = useState("");
 
   const [tempNombre, setTempNombre] = useState("");
   const [tempApellido, setTempApellido] = useState("");
@@ -50,7 +51,6 @@ const ProfilePage = () => {
     "4ta dama", "3ra dama", "2da dama", "1ra dama"
   ];
 
-  // 👉 Obtener perfil real
   useEffect(() => {
     const load = async () => {
       try {
@@ -69,27 +69,25 @@ const ProfilePage = () => {
         setTelefono(data.telefono || "");
         setDni(data.dni || "");
         setCategoria(data.categoria || "");
+        setRol(data.rol || "");
 
-        // 🛡️ Evitamos que se congele si el usuario no tiene categoría (ej: administradores o pruebas manuales)
         const categoriaString = data.categoria || "";
         const gen = categoriaString.toLowerCase().includes("dama") ? "femenino" : "masculino";
         setGenero(gen);
 
-        // 🛡️ Validación estricta para el string de la foto
         if (data.foto_url && data.foto_url !== "null" && data.foto_url.trim() !== "") {
           setPhotoUrl(`${API_URL.replace("/api", "")}/uploads/${data.foto_url}`);
         } else {
           setPhotoUrl(null);
         }
       } catch (error) {
-        console.error("Error al cargar el perfil:", error);
+        console.error(error);
       }
     };
 
     load();
   }, []);
 
-  // 👉 Guardar cambios en backend
   const updateProfile = async (changes) => {
     const token = localStorage.getItem("token");
     if (!token) return;
@@ -117,7 +115,6 @@ const ProfilePage = () => {
     });
   };
 
-  // 👉 Cambiar imagen localmente (solo vista)
   const handleImageChange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -128,7 +125,6 @@ const ProfilePage = () => {
     updateProfile({ foto: file });
   };
 
-  // 👉 Cancelar edición con click afuera
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (editingName && nameRef.current && !nameRef.current.contains(e.target)) {
@@ -169,7 +165,6 @@ const ProfilePage = () => {
       <HeaderPerfil />
 
       <div className="profile-container">
-        {/* FOTO + NOMBRE */}
         <div className="profile-header-inline">
           <div className="photo-block-wrapper">
             <label className="photo-wrapper">
@@ -178,8 +173,6 @@ const ProfilePage = () => {
                   src={photoUrl} 
                   alt="Perfil" 
                   className="profile-photo"
-                  // 🛡️ Si la foto no existe físicamente en los archivos de tu PC,
-                  // salta acá y muestra "Sin foto" elegantemente en lugar de romperse.
                   onError={() => setPhotoUrl(null)} 
                 />
               ) : (
@@ -190,7 +183,6 @@ const ProfilePage = () => {
               <input type="file" accept="image/*" onChange={handleImageChange} /> 
             </label>
             
-            {/* El botón de eliminar solo se renderiza si la foto existe de verdad en tu pantalla */}
             {photoUrl && (
               <button 
                 type="button" 
@@ -256,7 +248,6 @@ const ProfilePage = () => {
 
         <h2 className="section-title">DATOS</h2>
 
-        {/* EMAIL */}
         <div className="profile-field">
           <label>Correo</label>
           <div className="input-display">
@@ -269,7 +260,6 @@ const ProfilePage = () => {
           </div>
         </div>
 
-        {/* PASSWORD */}
         <div className="profile-field" ref={passwordRef}>
           <label>Contraseña</label>
 
@@ -370,7 +360,6 @@ const ProfilePage = () => {
           )}
         </div>
 
-        {/* TELÉFONO */}
         <div className="profile-field" ref={phoneRef}>
           <label>Teléfono</label>
           {editingPhone ? (
@@ -421,7 +410,6 @@ const ProfilePage = () => {
           )}
         </div>
 
-        {/* DNI (NO EDITABLE) */}
         <div className="profile-field">
           <label>DNI</label>
           <div className="input-display">
@@ -430,43 +418,44 @@ const ProfilePage = () => {
           </div>
         </div>
 
-        {/* CATEGORY */}
-        <div className="profile-field" ref={categoryRef}>
-          <label>Categoría</label>
+        {rol !== 'admin' && (
+          <div className="profile-field" ref={categoryRef}>
+            <label>Categoría</label>
 
-          {editingCategory ? (
-            <div className="edit-wrapper">
-              <select
-                className="select-custom"
-                value={tempCategoria}
-                onChange={(e) => setTempCategoria(e.target.value)}
-                autoFocus
-              >
-                {(genero === "masculino"
-                  ? categoriasMasculino
-                  : categoriasFemenino
-                ).map((cat) => (
-                  <option key={cat} value={cat}>{cat}</option>
-                ))}
-              </select>
-              <button
-                className="btn-save"
-                onClick={() => {
-                  setCategoria(tempCategoria);
-                  updateProfile({ categoria: tempCategoria });
-                  setEditingCategory(false);
-                }}
-              >
-                Guardar
-              </button>
-            </div>
-          ) : (
-            <div className="input-display">
-              <input className="input-disabled" value={categoria} disabled />
-              <span className="edit-icon" onClick={() => setEditingCategory(true)}>✏️</span>
-            </div>
-          )}
-        </div>
+            {editingCategory ? (
+              <div className="edit-wrapper">
+                <select
+                  className="select-custom"
+                  value={tempCategoria}
+                  onChange={(e) => setTempCategoria(e.target.value)}
+                  autoFocus
+                >
+                  {(genero === "masculino"
+                    ? categoriasMasculino
+                    : categoriasFemenino
+                  ).map((cat) => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+                <button
+                  className="btn-save"
+                  onClick={() => {
+                    setCategoria(tempCategoria);
+                    updateProfile({ categoria: tempCategoria });
+                    setEditingCategory(false);
+                  }}
+                >
+                  Guardar
+                </button>
+              </div>
+            ) : (
+              <div className="input-display">
+                <input className="input-disabled" value={categoria} disabled />
+                <span className="edit-icon" onClick={() => setEditingCategory(true)}>✏️</span>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </>
   );

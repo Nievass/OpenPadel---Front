@@ -1,20 +1,54 @@
-/* src/pages/AdminConfirmationPage.module.scss */
 @use "../../assets/styles/variables" as *;
 @use "sass:color";
 
-.adminPanel {
-  max-width: 900px;
-  margin: ($grid-unit * 4) auto; // 32px auto
-  padding: $grid-unit * 3; // 24px
-  background-color: transparent; // <-- TRANSPARENTE
+.pageContainer {
+  display: flex;
+  gap: $grid-unit * 4;
+  max-width: 1200px;
+  margin: ($grid-unit * 4) auto;
+  padding: 0 ($grid-unit * 3);
+  align-items: flex-start;
+  
+  @media (max-width: 768px) {
+    flex-direction: column;
+  }
+}
+
+.clubSidebar {
+  flex: 0 0 300px;
+  background-color: #242424;
   border-radius: 12px;
-  // Quitamos la sombra, el layout principal ya tiene el fondo
+  padding: $grid-unit * 4;
+  text-align: center;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+  
+  .clubLogo {
+    width: 210px;
+    height: 210px;
+    border-radius: 12px;
+    object-fit: cover;
+    margin-bottom: $grid-unit * 2;
+    border: 4px solid #10b981;
+  }
+  
+  .clubName {
+    font-size: $grid-unit * 3;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0;
+  }
+}
+
+.adminPanel {
+  flex: 1;
+  background-color: transparent;
+  border-radius: 12px;
 }
 
 .panelTitle {
-  font-size: $grid-unit * 3; // 24px
+  font-size: $grid-unit * 3;
   font-weight: 700;
-  color: $color-text-dark; // <-- COLOR TEXTO OSCURO
+  color: $color-text-dark; 
   margin-bottom: $grid-unit * 3;
   padding-bottom: $grid-unit * 2;
   border-bottom: 2px solid $color-divider;
@@ -23,5 +57,5 @@
 .listsContainer {
   display: flex;
   flex-direction: column;
-  gap: $grid-unit * 2; // 16px
+  gap: $grid-unit * 2;
 }

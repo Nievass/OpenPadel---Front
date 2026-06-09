@@ -1,4 +1,3 @@
-// src/App.jsx
 import React, { useEffect } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import LoginPage from "./pages/LoginPage/LoginPage";
@@ -10,17 +9,19 @@ import AdminConfirmationPage from "./pages/AdminConfirmationPage/AdminConfirmati
 import { PublicRoute, JugadorRoute, AdminRoute } from "./utils/ProtectedRoute.jsx";
 import HistorialPage from "./pages/HistorialPage/HistorialPage";
 
+const PrivateRoute = ({ children }) => {
+  const token = localStorage.getItem("token");
+  return token ? children : <Navigate to="/login" />;
+};
+
 export default function App() {
 
-   // 🔹 BORRA el token apenas se abre la app
   useEffect(() => {
     localStorage.removeItem("token");
   }, []);
 
   return (
     <Routes>
-
-      {/* LOGIN */}
       <Route
         path="/login"
         element={
@@ -30,7 +31,6 @@ export default function App() {
         }
       />
 
-      {/* REGISTRO */}
       <Route
         path="/register"
         element={
@@ -40,7 +40,6 @@ export default function App() {
         }
       />
 
-      {/* HOME - Solo para jugadores */}
       <Route
         path="/home"
         element={
@@ -50,7 +49,6 @@ export default function App() {
         }
       />
 
-      {/* CONFIRMACIONES ADMIN - Solo para admins */}
       <Route
         path="/admin/confirmations"
         element={
@@ -60,7 +58,6 @@ export default function App() {
         }
       />
 
-      {/* RESERVAS - Solo para jugadores */}
       <Route
         path="/reserva/:clubName/:canchaName"
         element={
@@ -70,13 +67,12 @@ export default function App() {
         }
       />
 
-      {/* PERFIL - Solo para jugadores */}
       <Route
         path="/profile"
         element={
-          <JugadorRoute>
+          <PrivateRoute>
             <ProfilePage />
-          </JugadorRoute>
+          </PrivateRoute>
         }
       />
 
@@ -89,9 +85,7 @@ export default function App() {
         }
       />
 
-      {/* RUTA POR DEFECTO → LOGIN */}
       <Route path="*" element={<Navigate to="/login" replace />} />
-
     </Routes>
   );
 }

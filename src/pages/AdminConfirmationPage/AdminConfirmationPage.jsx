@@ -5,17 +5,15 @@ import styles from './AdminConfirmationPage.module.scss';
 
 const AdminConfirmationPage = () => {
   const [courtsData, setCourtsData] = useState([]);
-  const [isLoading, setIsLoading] = useState(true); // Estado para mostrar "Cargando..."
+  const [clubData, setClubData] = useState({
+    nombre: "Cargando club...",
+    logoUrl: ""
+  });
+  const [isLoading, setIsLoading] = useState(true);
 
-  // --- 1. FUNCIÓN AYUDANTE: AGRUPAR DATOS ---
-  // El backend nos devuelve una lista "plana" (ej: [reserva1, reserva2...]).
-  // Esta función las organiza por cancha (ej: { c1: [reserva1], c2: [reserva2] })
-  // para que podamos mostrar los acordeones correctamente.
   const groupReservationsByCourt = (flatList) => {
     const groups = {};
-
     flatList.forEach((res) => {
-      // Si la cancha no existe en nuestro objeto temporal, la inicializamos
       if (!groups[res.courtId]) {
         groups[res.courtId] = {
           courtId: res.courtId,
@@ -23,118 +21,146 @@ const AdminConfirmationPage = () => {
           reservations: []
         };
       }
-      // Agregamos la reserva a la lista de esa cancha
       groups[res.courtId].reservations.push(res);
     });
-
-    // Convertimos el objeto en un array para poder recorrerlo con .map()
     return Object.values(groups);
   };
 
-  // --- 2. FUNCIÓN PARA OBTENER DATOS (GET) ---
-  const fetchReservations = async () => {
+  const fetchDashboardData = async () => {
     try {
-      // Usamos la ruta administrativa. En producción `VITE_API_URL` debe
-      // contener la URL completa del backend (ej: https://mi-backend.up.railway.app)
-      // En desarrollo, si `VITE_API_URL` está vacío, se usan rutas relativas para el proxy de Vite.
-      const API_BASE = import.meta.env.VITE_API_URL || '';
+      const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000';
       const token = localStorage.getItem('token');
-      console.log("📋 AdminConfirmationPage - Token desde localStorage:", token ? "✓ Presente" : "✗ No presente");
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
 
-      const fetchUrl = `${API_BASE}/api/reservas/admin`;
-      console.log("📋 AdminConfirmationPage - Haciendo fetch a", fetchUrl);
-      const response = await fetch(fetchUrl, { headers });
+      const fetchReservasUrl = `${API_BASE}/api/reservas/admin`;
+      const responseReservas = await fetch(fetchReservasUrl, { headers });
 
-      console.log("📋 AdminConfirmationPage - Response status:", response.status);
-
-      if (!response.ok) {
-        throw new Error('Error en la respuesta del servidor');
+      if (responseReservas.ok) {
+        const dataReservas = await responseReservas.json();
+        setCourtsData(groupReservationsByCourt(dataReservas));
       }
 
-      const data = await response.json();
-      console.log("📋 AdminConfirmationPage - Datos recibidos:", data);
+      const fetchProfileUrl = `${API_BASE}/users/profile`;
+      const responseProfile = await fetch(fetchProfileUrl, { headers });
 
-      // Transformamos los datos planos a la estructura agrupada
-      const groupedData = groupReservationsByCourt(data);
+      if (responseProfile.ok) {
+        const dataProfile = await responseProfile.json();
+        
+        if (dataProfile.club) {
+          let finalLogoUrl = '';
+          const dbImage = dataProfile.club.imagen_url;
 
-      setCourtsData(groupedData);
+          if (dbImage) {
+            if (dbImage.startsWith('http')) {
+              finalLogoUrl = dbImage;
+            } else {
+              // 1. Limpiamos la URL base por si tiene "/api" al final
+              const baseUrl = API_BASE.replace(/\/api.*$/, '');
+              
+              // 2. Extraemos SOLAMENTE el nombre de la foto (mercedes.jpg)
+              const fileName = dbImage.split('/').pop().split('\\').pop();
+              
+              // 3. Forzamos la estructura exacta que funciona en el módulo clientes
+              finalLogoUrl = `${baseUrl}/uploads/clubes/${fileName}`;
+            }
+          } else {
+            finalLogoUrl = `https://ui-avatars.com/api/?name=${dataProfile.club.nombre.replace(/\s/g, '+')}&background=10b981&color=fff&size=150`;
+          }
+
+          console.log("🔗 URL de la foto generada por el frontend:", finalLogoUrl);
+
+          setClubData({
+            nombre: dataProfile.club.nombre,
+            logoUrl: finalLogoUrl
+          });
+        } else {
+          setClubData({
+            nombre: "Usuario sin club",
+            logoUrl: 'https://ui-avatars.com/api/?name=Sin+Club&background=333&color=fff&size=150'
+          });
+        }
+      }
+
       setIsLoading(false);
     } catch (error) {
-      console.error("❌ AdminConfirmationPage - Error conectando al backend:", error);
-      setIsLoading(false); // Dejamos de cargar aunque haya error
+      console.error(error);
+      setIsLoading(false); 
     }
   };
 
-  // --- 3. EFECTO DE CARGA INICIAL ---
-  // Se ejecuta una sola vez cuando el componente se monta
   useEffect(() => {
-    fetchReservations();
+    fetchDashboardData();
   }, []);
 
-  // --- 4. FUNCIÓN PARA PROCESAR ACCIONES (PUT / DELETE) ---
   const handleProcessReservation = async (courtId, reservationId, action) => {
-    console.log(`Procesando acción: ${action} en reserva ${reservationId}`);
-    
-    // URL base relativa (admin)
-    const API_URL = (import.meta.env.VITE_API_URL || '') + '/api/reservas/admin'; 
+    const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000') + '/api/reservas/admin'; 
     const token = localStorage.getItem('token');
     const headers = {
       'Content-Type': 'application/json',
       ...(token && { Authorization: `Bearer ${token}` })
     };
     
-    console.log("📋 handleProcessReservation - Headers:", headers);
-    
     try {
-     if (action === 'confirmar') {
-        // CONFIRMAR: Usamos PUT para actualizar el estado a CONFIRMADA
+      if (action === 'confirmar') {
         await fetch(`${API_URL}/${reservationId}/confirmar`, { method: 'PUT', headers });
-      
       } else if (action === 'rechazar' || action === 'cancelar') {
-        // RECHAZAR: Cambiamos el DELETE por un PUT para hacer el borrado lógico
         await fetch(`${API_URL}/${reservationId}/rechazar`, { method: 'PUT', headers });
       }
-
-      // SI TODO SALIÓ BIEN: Volvemos a pedir los datos para ver los cambios reflejados en pantalla
-      fetchReservations();
-
+      fetchDashboardData();
     } catch (error) {
-      console.error("Error al procesar la reserva:", error);
-      alert("Hubo un error al intentar actualizar la reserva. Revisa la consola.");
+      console.error(error);
+      alert("Hubo un error al intentar actualizar la reserva.");
     }
   };
 
   return (
     <AppLayout title="Panel de Administración">
-      <div className={styles.adminPanel}>
-        <h1 className={styles.panelTitle}>Confirmar Reservas</h1>
+      <div className={styles.pageContainer}>
         
-        {isLoading ? (
-          <p style={{ textAlign: 'center', padding: '20px', color: '#666' }}>
-            Cargando reservas...
-          </p>
-        ) : (
-          <div className={styles.listsContainer}>
-            {courtsData.length > 0 ? (
-              // Mapeamos las canchas agrupadas
-              courtsData.map((court) => (
-                <CourtReservationList
-                  key={court.courtId}
-                  courtId={court.courtId}
-                  courtName={court.courtName}
-                  reservations={court.reservations}
-                  onProcess={handleProcessReservation}
-                />
-              ))
-            ) : (
-              // Mensaje si no hay nada en la base de datos
-              <p style={{ textAlign: 'center', padding: '20px', color: '#666' }}>
-                No hay reservas registradas por el momento.
-              </p>
-            )}
-          </div>
+        {clubData && (
+          <aside className={styles.clubSidebar}>
+            <img 
+              src={clubData.logoUrl} 
+              alt={clubData.nombre} 
+              className={styles.clubLogo} 
+              onError={(e) => { 
+                console.error("❌ Error al cargar la imagen. El navegador intentó buscar en:", e.target.src);
+                e.target.onerror = null; 
+                e.target.src = `https://ui-avatars.com/api/?name=${clubData.nombre.replace(/\s/g, '+')}&background=10b981&color=fff&size=150`; 
+              }}
+            />
+            <h2 className={styles.clubName}>{clubData.nombre}</h2>
+          </aside>
         )}
+
+        <div className={styles.adminPanel}>
+          <h1 className={styles.panelTitle}>Confirmar Reservas</h1>
+          
+          {isLoading ? (
+            <p style={{ textAlign: 'center', padding: '20px', color: '#666' }}>
+              Cargando reservas...
+            </p>
+          ) : (
+            <div className={styles.listsContainer}>
+              {courtsData.length > 0 ? (
+                courtsData.map((court) => (
+                  <CourtReservationList
+                    key={court.courtId}
+                    courtId={court.courtId}
+                    courtName={court.courtName}
+                    reservations={court.reservations}
+                    onProcess={handleProcessReservation}
+                  />
+                ))
+              ) : (
+                <p style={{ textAlign: 'center', padding: '20px', color: '#666' }}>
+                  No hay reservas pendientes por el momento.
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+
       </div>
     </AppLayout>
   );
