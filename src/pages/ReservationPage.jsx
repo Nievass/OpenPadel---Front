@@ -180,7 +180,7 @@
             const payload = {
                 canchaId: activeCanchaId,
                 userId: userId,
-                fecha: selectedDate.toISOString().split('T')[0],
+                fecha: `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(selectedDate.getDate()).padStart(2, '0')}`,
                 horaInicio: `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:00`,
                 horaFin: horaFin
             };

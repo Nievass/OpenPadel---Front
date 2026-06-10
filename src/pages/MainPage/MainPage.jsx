@@ -31,15 +31,12 @@ const MainPage = () => {
 
   const formatDate = (dateStr) => {
     if (!dateStr) return "";
-    if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-      const [y, m, d] = dateStr.split("-");
-      return `${d}/${m}/${y}`;
-    }
-    try {
-      const d = new Date(dateStr);
-      if (!isNaN(d)) return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
-    } catch (e) { return dateStr; }
-    return dateStr.split("T")[0];
+    // Convertir a string por si MySQL devuelve un objeto Date
+    const str = typeof dateStr === 'string' ? dateStr : dateStr.toISOString();
+    // Tomar solo la parte YYYY-MM-DD y parsear sin conversión de zona horaria
+    const datePart = str.split('T')[0];
+    const [y, m, d] = datePart.split("-");
+    return `${d}/${m}/${y}`;
   };
 
   const formatTime = (t) => {
