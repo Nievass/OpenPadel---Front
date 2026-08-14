@@ -76,10 +76,10 @@ const ProfilePage = () => {
         setGenero(gen);
 
         if (data.foto_url && data.foto_url !== "null" && data.foto_url.trim() !== "") {
-          setPhotoUrl(`${API_URL.replace("/api", "")}/uploads/${data.foto_url}`);
-        } else {
-          setPhotoUrl(null);
-        }
+  setPhotoUrl(${API_URL.replace("/api", "")}/uploads/${data.foto_url});
+} else {
+  setPhotoUrl(null);
+}
       } catch (error) {
         console.error(error);
       }
